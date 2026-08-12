@@ -1,0 +1,80 @@
+# Federal recompete offer counts
+
+A public dataset of **293 U.S. federal contracts that expire within 18 months**, across 12 NAICS
+codes, each carrying the field that decides whether the next competition is worth entering:
+`number_of_offers_received` from the award it is replacing.
+
+That field exists in USAspending's award detail endpoint, but it is not exposed in the award
+*search* endpoint and it is not in any of the recompete products we are aware of. Joining it back
+onto a list of expiring contracts is the whole point of this repository.
+
+## The finding
+
+Of the 237 contracts here that carry an offer count, **90 — 38 percent — drew exactly one offer at
+their last competition.** Those 90 are worth **$2.21bn of the $6.86bn** in the offer-counted set.
+
+A single-offer award is not proof that a competition was wired. It usually means the requirement
+was written so tightly, or advertised so narrowly, that one firm was the only realistic bidder —
+which is the same information from the buyer's side. It varies enormously by NAICS:
+
+| NAICS | Title | Contracts with an offer count | Single-offer | Share |
+|---|---|---|---|---|
+| 561730 | Landscaping Services | 21 | 15 | 71% |
+| 484210 | Used Household and Office Goods Moving | 15 | 9 | 60% |
+| 541310 | Architectural Services | 24 | 12 | 50% |
+| 541611 | Administrative Management and General Management Consulting | 14 | 7 | 50% |
+| 541519 | Other Computer Related Services | 21 | 8 | 38% |
+| 541990 | All Other Professional, Scientific and Technical Services | 21 | 8 | 38% |
+| 541511 | Custom Computer Programming Services | 15 | 5 | 33% |
+| 561320 | Temporary Help Services | 21 | 6 | 29% |
+| 541330 | Engineering Services | 20 | 5 | 25% |
+| 561210 | Facilities Support Services | 20 | 5 | 25% |
+| 541512 | Computer Systems Design Services | 21 | 5 | 24% |
+| 236220 | Commercial and Institutional Building Construction | 24 | 5 | 21% |
+
+## Files
+
+- `recompetes.csv` — one row per contract. Columns: naics, naics_title, award_id, recipient_name,
+  awarding_agency, award_amount_usd, end_date, number_of_offers_received, extent_competed,
+  type_set_aside, solicitation_procedures, verdict, usaspending_url, description.
+- `fetch_recompetes.py` — the collector. No API key, no account, two public endpoints.
+
+Every row carries a `usaspending_url`. Open any of them and check the number yourself; that is
+the reason the column is there.
+
+## How it was built
+
+1. `POST https://api.usaspending.gov/api/v2/search/spending_by_award/` filtered on NAICS,
+   award type A–D, with `Period of Performance Current End Date` inside the window. Returns the
+   contract list, the recipient, the amount and the end date.
+2. `GET https://api.usaspending.gov/api/v2/awards/<generated_internal_id>/` per award. Returns
+   `number_of_offers_received`, `extent_competed_description` and `type_set_aside_description`
+   under `latest_transaction_contract_data`.
+
+Run it yourself:
+
+```
+python3 fetch_recompetes.py 541611 --months 18 --detail 25
+```
+
+## Caveats, stated plainly
+
+- `number_of_offers_received` is self-reported by the contracting office in FPDS. It is
+  occasionally blank and occasionally wrong. 56 of the 293 rows have no usable value and are kept
+  in the CSV with an empty field rather than dropped.
+- An end date is the current period of performance end, not a guarantee the work recompetes. Option
+  years, extensions and in-scope modifications all move it.
+- The `verdict` column is our interpretation, not data. Ignore it if you want the
+  raw facts only; every other column comes straight from USAspending.
+- Snapshot taken 9–11 August 2026. Rerun the collector for current figures.
+
+## Who made this
+
+[Bee Industries](https://beeindustriesgov.com). We publish free ranked recompete tables per NAICS at
+[beeindustriesgov.com/r/](https://beeindustriesgov.com/r/), and the write-up of the single-offer
+analysis at [beeindustriesgov.com/single-offer.html](https://beeindustriesgov.com/single-offer.html).
+If you want a code that is not in the twelve here, we build it for $149 —
+[details on the site](https://beeindustriesgov.com).
+
+Data is from a U.S. Government public domain source. Everything in this repository is released
+under CC0: use it, redistribute it, no attribution required.
