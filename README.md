@@ -1,5 +1,10 @@
 # Federal recompete offer counts
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21924171.svg)](https://doi.org/10.5281/zenodo.21924171)
+
+Citable deposit with a permanent DOI, including a data dictionary and the collector script:
+https://doi.org/10.5281/zenodo.21924171
+
 A public dataset of **867 U.S. federal contracts that expire within 18 months**, across 28 NAICS
 codes, each carrying the field that decides whether the next competition is worth entering:
 `number_of_offers_received` from the award it is replacing.
